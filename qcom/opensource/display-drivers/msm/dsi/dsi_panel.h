@@ -59,6 +59,10 @@ enum dsi_backlight_type {
 	DSI_BACKLIGHT_WLED,
 	DSI_BACKLIGHT_DCS,
 	DSI_BACKLIGHT_EXTERNAL,
+	/* devon: external I2C backlight controller (AW99703 / LM3697) */
+	DSI_BACKLIGHT_I2C,
+	/* devon: dummy panel, no backlight control */
+	DSI_BACKLIGHT_DUMMY,
 	DSI_BACKLIGHT_UNKNOWN,
 	DSI_BACKLIGHT_MAX,
 };
@@ -158,6 +162,8 @@ struct dsi_backlight_config {
 	/* WLED params */
 	struct led_trigger *wled;
 	struct backlight_device *raw_bd;
+	/* devon: I2C backlight params */
+	struct backlight_device *i2c_bd;
 
 	/* DCS params */
 	bool lp_mode;

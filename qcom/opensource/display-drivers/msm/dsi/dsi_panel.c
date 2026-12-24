@@ -726,6 +726,18 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 	case DSI_BACKLIGHT_PWM:
 		rc = dsi_panel_update_pwm_backlight(panel, bl_lvl);
 		break;
+	case DSI_BACKLIGHT_I2C:
+		if (!bl->i2c_bd)
+			bl->i2c_bd = backlight_device_get_by_type(BACKLIGHT_PLATFORM);
+		if (bl->i2c_bd)
+			rc = backlight_device_set_brightness(bl->i2c_bd, bl_lvl);
+		else
+			DSI_DEBUG("[%s] i2c backlight device not ready\n",
+				  panel->name);
+		break;
+	case DSI_BACKLIGHT_DUMMY:
+		rc = 0;
+		break;
 	default:
 		DSI_ERR("Backlight type(%d) not supported\n", bl->type);
 		rc = -ENOTSUPP;
@@ -750,6 +762,12 @@ static u32 dsi_panel_get_brightness(struct dsi_backlight_config *bl)
 		if (bd->ops && bd->ops->get_brightness)
 			cur_bl_level = bd->ops->get_brightness(bd);
 		break;
+	case DSI_BACKLIGHT_I2C:
+		if (bl->i2c_bd && bl->i2c_bd->ops &&
+		    bl->i2c_bd->ops->get_brightness)
+			cur_bl_level = bl->i2c_bd->ops->get_brightness(bl->i2c_bd);
+		break;
+	case DSI_BACKLIGHT_DUMMY:
 	case DSI_BACKLIGHT_DCS:
 	case DSI_BACKLIGHT_EXTERNAL:
 	case DSI_BACKLIGHT_PWM:
@@ -815,6 +833,10 @@ static int dsi_panel_bl_register(struct dsi_panel *panel)
 	case DSI_BACKLIGHT_PWM:
 		rc = dsi_panel_pwm_register(panel);
 		break;
+	case DSI_BACKLIGHT_I2C:
+		break;
+	case DSI_BACKLIGHT_DUMMY:
+		break;
 	default:
 		DSI_ERR("Backlight type(%d) not supported\n", bl->type);
 		rc = -ENOTSUPP;
@@ -841,6 +863,10 @@ static int dsi_panel_bl_unregister(struct dsi_panel *panel)
 	case DSI_BACKLIGHT_EXTERNAL:
 		break;
 	case DSI_BACKLIGHT_PWM:
+		break;
+	case DSI_BACKLIGHT_I2C:
+		break;
+	case DSI_BACKLIGHT_DUMMY:
 		break;
 	default:
 		DSI_ERR("Backlight type(%d) not supported\n", bl->type);
@@ -2754,6 +2780,10 @@ static int dsi_panel_parse_bl_config(struct dsi_panel *panel)
 		panel->bl_config.type = DSI_BACKLIGHT_DCS;
 	} else if (!strcmp(bl_type, "bl_ctrl_external")) {
 		panel->bl_config.type = DSI_BACKLIGHT_EXTERNAL;
+	} else if (!strcmp(bl_type, "bl_ctrl_i2c")) {
+		panel->bl_config.type = DSI_BACKLIGHT_I2C;
+	} else if (!strcmp(bl_type, "bl_ctrl_dummy")) {
+		panel->bl_config.type = DSI_BACKLIGHT_DUMMY;
 	} else {
 		DSI_DEBUG("[%s] bl-pmic-control-type unknown-%s\n",
 			 panel->name, bl_type);
